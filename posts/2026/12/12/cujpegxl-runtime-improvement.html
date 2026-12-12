@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+  <!-- Beautiful Jekyll | MIT license | Copyright Dean Attali 2016 -->
+  <head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+
+  <title>Optimizing a JPEG XL encoder</title>
+
+  <meta name="author" content="Martino Pilia" />
+
+  
+  <meta name="description" content="And the evolution of AI-driven runtime optimization">
+  
+
+  <link rel="alternate" type="application/rss+xml" title="Martino Pilia - Personal Website" href="/feed.xml" />
+
+  
+
+  
+    
+      
+  <link rel="stylesheet" href="//use.fontawesome.com/releases/v5.10.1/css/v4-shims.css" />
+
+    
+      
+  <link rel="stylesheet" href="//cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+
+    
+  
+
+  
+    
+      <link rel="stylesheet" href="/css/bootstrap.min.css" />
+    
+      <link rel="stylesheet" href="/css/bootstrap-social.css" />
+    
+      <link rel="stylesheet" href="/css/main.css" />
+    
+  
+
+  
+    
+      <link rel="stylesheet" href="/css/image-viewer.css" />
+    
+  
+
+  
+    
+      <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Lora:400,700,400italic,700italic" />
+    
+      <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Open+Sans:300italic,400italic,600italic,700italic,800italic,400,300,600,700,800" />
+    
+  
+
+  
+
+  
+
+  
+
+  
+  <script type="text/javascript" async
+    src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js?config=TeX-MML-AM_CHTML">
+  </script>
+  
+
+    <!-- Facebook OpenGraph tags -->
+  
+
+  
+  <meta property="og:title" content="Optimizing a JPEG XL encoder" />
+  
+
+   
+  <meta property="og:description" content="And the evolution of AI-driven runtime optimization">
+  
+
+
+  <meta property="og:type" content="website" />
+
+  
+  <meta property="og:url" content="https://martinopilia.com/posts/2026/12/12/cujpegxl-runtime-improvement.html" />
+  <link rel="canonical" href="https://martinopilia.com/posts/2026/12/12/cujpegxl-runtime-improvement.html" />
+  
+
+  
+
+
+  <!-- Twitter summary cards -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:site" content="@" />
+  <meta name="twitter:creator" content="@" />
+
+  
+  <meta name="twitter:title" content="Optimizing a JPEG XL encoder" />
+  
+
+  
+  <meta name="twitter:description" content="And the evolution of AI-driven runtime optimization">
+  
+
+  
+
+  
+
+</head>
+
+
+  <body>
+
+    
+  
+    <nav class="navbar navbar-default navbar-fixed-top navbar-custom">
+  <div class="container-fluid">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#main-navbar">
+        <span class="sr-only">Toggle navigation</span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      
+        <a class="navbar-brand" href="https://martinopilia.com">Martino Pilia</a>
+      
+    </div>
+
+    <div class="collapse navbar-collapse" id="main-navbar">
+      <ul class="nav navbar-nav navbar-right">
+      
+        
+          <li>
+            
+
+
+
+
+
+
+<a href="/index">Home</a>
+
+          </li>
+        
+        
+        
+          <li>
+            
+
+
+
+
+
+
+<a href="/posts">Blog</a>
+
+          </li>
+        
+        
+        
+          <li>
+            
+
+
+
+
+
+
+<a href="/consulting">Consulting</a>
+
+          </li>
+        
+        
+        
+          <li>
+            
+
+
+
+
+
+
+<a href="/projects/projects">Projects</a>
+
+          </li>
+        
+        
+        
+          <li>
+            
+
+
+
+
+
+
+<a href="https://github.com/m-pilia">GitHub</a>
+
+          </li>
+        
+        
+        
+          <li>
+            
+
+
+
+
+
+
+<a href="/links">Links</a>
+
+          </li>
+        
+        
+        
+          <li>
+            
+
+
+
+
+
+
+<a href="/aboutme">About me</a>
+
+          </li>
+        
+        
+      </ul>
+    </div>
+
+	
+
+  </div>
+</nav>
+
+
+    <!-- TODO this file has become a mess, refactor it -->
+
+
+
+
+  <div id="header-big-imgs" data-num-img=23
+    
+	  
+	  
+	    
+		  data-img-src-1="/img/trehorningen.jpg"
+		  data-img-desc-1="Lake Trehörningen, Marielund"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-2="/img/lund-stortorget.jpg"
+		  data-img-desc-2="Stortorget, Lund"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-3="/img/suomenlinna.jpg"
+		  data-img-desc-3="Suomenlinna, Helsinki"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-4="/img/malaren-2.jpg"
+		  data-img-desc-4="Lake Mälaren"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-5="/img/lindholmen.jpg"
+		  data-img-desc-5="Lindholmen, Göteborg"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-6="/img/frozen-fyrisan.jpg"
+		  data-img-desc-6="Fyrisån during winter"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-7="/img/lund-adelgatan.jpg"
+		  data-img-desc-7="Adelgatan, Lund"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-8="/img/majorna.jpg"
+		  data-img-desc-8="Majorna, Göteborg"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-9="/img/malaren-3.jpg"
+		  data-img-desc-9="Lake Mälaren"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-10="/img/lund-universitetshuset.jpg"
+		  data-img-desc-10="Universitetshuset, Lund"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-11="/img/helsinki.jpg"
+		  data-img-desc-11="Helsinki"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-12="/img/storvreta.jpg"
+		  data-img-desc-12="Storvreta"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-13="/img/granby.jpg"
+		  data-img-desc-13="Gränby"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-14="/img/lund-stadsparken-vatten.jpg"
+		  data-img-desc-14="Stadsparken, Lund"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-15="/img/riksdagshuset.jpg"
+		  data-img-desc-15="Riksdagshuset"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-16="/img/gamla-uppsalagatan.jpg"
+		  data-img-desc-16="Gamla Uppsalagatan"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-17="/img/helsinki-bay.jpg"
+		  data-img-desc-17="Helsinki bay"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-18="/img/gottsunda-3.jpg"
+		  data-img-desc-18="Gottsunda"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-19="/img/lund-stadsparken.jpg"
+		  data-img-desc-19="Stadsparken, Lund"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-20="/img/gula-stigen.jpg"
+		  data-img-desc-20="Gula stigen, Uppsala"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-21="/img/kungsportsbron.jpg"
+		  data-img-desc-21="Kungsportsbron, Göteborg"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-22="/img/gottsunda-1.jpg"
+		  data-img-desc-22="Gottsunda"
+		
+	  
+    
+	  
+	  
+	    
+		  data-img-src-23="/img/tampere-forest.jpg"
+		  data-img-desc-23="Hallila, Tampere"
+		
+	  
+    
+  ></div>
+
+
+<header class="header-section has-img">
+
+<div class="big-img intro-header">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-8 col-lg-offset-2 col-md-10 col-md-offset-1">
+        <div class="post-heading">
+          <h1>Optimizing a JPEG XL encoder</h1>
+		  
+		    
+			<h2 class="post-subheading">And the evolution of AI-driven runtime optimization</h2>
+			
+		  
+
+		  
+		  <span class="post-meta">
+              <i class="fas fa-calendar-alt"></i> Posted on December 12, 2026
+              <br/>
+              <i class="far fa-clock"></i> <!-- Credits: Carlos Becker (https://carlosbecker.com/posts/jekyll-reading-time-without-plugins) -->
+
+
+10 minutes
+
+read (1759 words)
+
+          </span>
+		  
+        </div>
+      </div>
+    </div>
+  </div>
+  <span class='img-desc'></span>
+</div>
+
+<div class="intro-header no-img">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-8 col-lg-offset-2 col-md-10 col-md-offset-1">
+        <div class="post-heading">
+          <h1>Optimizing a JPEG XL encoder</h1>
+		  
+		    
+			<h2 class="post-subheading">And the evolution of AI-driven runtime optimization</h2>
+			
+		  
+
+		  
+		  <span class="post-meta">Posted on December 12, 2026</span>
+		  
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</header>
+
+
+
+
+
+<div class="container">
+  <div class="row">
+    <div class="col-lg-8 col-lg-offset-2 col-md-10 col-md-offset-1">
+
+      
+
+      <article role="main" class="blog-post">
+        <p><a href="https://github.com/m-pilia/cujpegxl">cujpegxl</a> is a GPU-accelerated JPEG XL
+encoder I started developing a few months ago. The project has been a first of
+its kind, at the time there was no option for a high-performance JPEG XL
+encoder suitable for real-time applications.</p>
+
+<p>The development of cujpegxl has been AI-heavy, and so has been a lot of the
+optimization work that went into it. Earlier in May I published <a href="/posts/2026/05/03/runtime-optimization-ai.html">a
+post</a> on AI-driven runtime
+optimization (describing work performed a bit more than one year ago), where I
+observed how AI still struggled with performing pure runtime optimization tasks
+autonomously. The AI landscape has improved a lot in the last year, and the
+work on cujpegxl has been a new and fresh real-world case study, so I decided
+to report the results here to showcase how AI-driven optimization has improved
+compared to my previous post.</p>
+
+<h1 id="background">Background</h1>
+
+<p>The project started as a challenge, motivated also by some concrete needs. I
+had a client wanting to improve the compression rate on single-frame images
+while running in real-time, but being unable to find anything better than plain
+old JPEG. I was curious to see if I could solve such a problem.</p>
+
+<p>The outcome has been successful, delivering an encoder that can compress a 4K @
+15 fps image stream in real time on a constrained device: on a Jetson Orin Nano
+it can do that while using only about 18% of the GPU, while keeping quality and
+compression rate very close to libjxl, especially so at medium and high quality
+settings.</p>
+
+<p>My client happily integrated the encoder, which will reduce their storage costs
+by over 25%. Interestingly, and unrelated to my client, a <a href="https://github.com/HoloCrop/cujpegxl">fork of
+cujpegxl</a> has already appeared, with the
+encoder being integrated in another commercial product.<sup id="fnref:1"><a href="#fn:1" class="footnote" rel="footnote" role="doc-noteref">1</a></sup></p>
+
+<p>The approach I took in the development was to build the solution bottom-up,
+starting from a minimal GPU-based subset of the JPEG XL algorithm, then
+progressively extending the algorithm to fill the quality/compression gap vs
+libjxl, and then focusing on code and algorithm optimization to reduce the
+runtime as much as possible.</p>
+
+<p>The enormous speed-up compared to libjxl and other libjxl-bit-identical GPU
+implementations (like <a href="https://github.com/imazen/jxl-gpu">jxl-gpu</a> or
+<a href="https://github.com/yunho-c/gjxl">gjxl</a>) is enabled by some approximations that
+trade a small amount of quality or compression rate in exchange for speed, but
+a lot of improvement is also due not just to algorithm optimization but to a
+large amount of careful code micro-optimization.</p>
+
+<h1 id="steps">Steps</h1>
+
+<p>In the earlier stages of the project I targeted only a desktop GPU (a GTX
+1080Ti, to be specific), and the whole work was primarily a proof-of-concept to
+see if the idea was feasible and how far I could push.</p>
+
+<p>A first iteration of the project, published at the beginning of September and
+described in the <a href="/posts/2026/09/07/gpu-jpegxl-codec.html">first related blog
+post</a>, achieved real-time numbers on
+the large desktop GPU and compression rate still half-way between JPEG and JPEG
+XL.</p>
+
+<p>Shortly followed a new iteration focused on closing the libjxl compression rate
+gaps at medium-high quality settings, described in the <a href="/posts/2026/10/24/cujpegxl-entropy-improvement.html">next blog post in the
+series</a>. Later I did some
+parameter tuning also closing the gap at low quality settings, leading to the
+current figures.</p>
+
+<div class="center-block" style="width: 80%; text-align: center; font-size: 80%;">
+    <img src="/posts/img/cujpegxl_runtime_optimization/2026-11-26_ssimulacra2.png" />
+</div>
+
+<p>Having achieved compression and quality, on the 25th of October I started
+focusing on runtime and resource usage optimization on Tegra. Compared to the
+more generic desktop GPU platform I used initially, Tegra (like other new
+Nvidia GPU generations) adds performant half-precision float math, tensor cores
+and, being an integrated device, offers true zero-copy memory.<sup id="fnref:2"><a href="#fn:2" class="footnote" rel="footnote" role="doc-noteref">2</a></sup></p>
+
+<p>This post elaborates on this last phase, having already the complete algorithm
+in place and focusing solely on cutting down runtime. The optimizations have
+been almost entirely AI-driven, while at the same time I still had to put in
+quite a lot of guidance in orienting the direction of search, and judgement in
+weighing trade-offs.</p>
+
+<p>Note that all figures, unless otherwise specified, refer to encoding 4K inputs
+at 15 fps.</p>
+
+<h1 id="optimizations">Optimizations</h1>
+
+<p>cujpegxl aims to perform well with real-time image streams on constrained
+devices. For this reason, different performance aspects are relevant. The
+encoder supports pipelining multiple inputs to improve throughput, therefore
+latency can be measured on a saturated pipeline (maximum throughput) or on
+individual frames (minimal latency).</p>
+
+<p>GPU usage is a very important metric for this project, because I want cujpegxl
+to be usable in real-time computer vision pipelines, where the encoder would
+contend GPU usage with other consumers (algorithms, neural networks, etc.), and
+therefore the lower the GPU usage the better.</p>
+
+<p>Moreover, at optimal pipeline depth, throughput on Orin is GPU-bound and
+therefore attacking GPU time is also the only way to reduce throughput.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th style="text-align: right">Before</th>
+      <th style="text-align: right">After</th>
+      <th style="text-align: right">Change</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>GPU usage per frame</td>
+      <td style="text-align: right">26.7 ms</td>
+      <td style="text-align: right">12.0 ms</td>
+      <td style="text-align: right">−55%</td>
+    </tr>
+    <tr>
+      <td>Period at optimal throughput</td>
+      <td style="text-align: right">27.1 ms</td>
+      <td style="text-align: right">12.6 ms</td>
+      <td style="text-align: right">−53%</td>
+    </tr>
+    <tr>
+      <td>CPU per frame at optimal depth</td>
+      <td style="text-align: right">78.2 core-ms</td>
+      <td style="text-align: right">35.9 core-ms</td>
+      <td style="text-align: right">−54%</td>
+    </tr>
+    <tr>
+      <td>Period at minimum latency</td>
+      <td style="text-align: right">43.8 ms</td>
+      <td style="text-align: right">23.1 ms</td>
+      <td style="text-align: right">−47%</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Since each commit was benchmarked before acceptance, we can reconstruct a quite
+detailed history of the runtime. The relative reduction looks as follows (click
+to enlarge):</p>
+
+<div class="center-block" style="width: 100%; text-align: center; font-size: 80%;">
+    <img src="/posts/img/cujpegxl_runtime_optimization/jetson_history.svg" />
+</div>
+
+<p>In absolute terms:</p>
+
+<div class="center-block" style="width: 100%; text-align: center; font-size: 80%;">
+    <img src="/posts/img/cujpegxl_runtime_optimization/jetson_history_ms.svg" />
+</div>
+
+<h2 id="gpu">GPU</h2>
+
+<p>In this optimization phase, the overall GPU usage per frame went down from 26.7
+ms to 12.0 ms (about −14.7 ms, i.e. −55%).</p>
+
+<p>The main categories of optimization types have been the following:</p>
+<ul>
+  <li>Fewer instructions: 32-bit integer math, divisions turned into shifts or
+multiplies, simpler bookkeeping, etc.</li>
+  <li>Memory access and shared memory: data layout, shared-memory reuse, avoiding
+bank conflicts, wide stores, texture reads, aligned loads, etc.</li>
+  <li>Launch configuration, occupancy tuning, register caps, grid sizing, load
+balancing, barriers, etc.</li>
+  <li>Math hardware: running DCT candidates on tensor cores, running adaptive
+quantization, Gaborish, and pre-erosion in half precision.</li>
+  <li>Fusion: merging kernels and removing repeated passes.</li>
+  <li>Approximations: fast transcendental functions, flushing
+<a href="https://en.wikipedia.org/wiki/Subnormal_number">denormals</a>.</li>
+</ul>
+
+<p>Each category has roughly the following share of runtime reduction:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Optimization type</th>
+      <th style="text-align: right">Share</th>
+      <th style="text-align: right">ms</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Reducing instruction count</td>
+      <td style="text-align: right">~35%</td>
+      <td style="text-align: right">−5.2</td>
+    </tr>
+    <tr>
+      <td>Memory access and shared memory</td>
+      <td style="text-align: right">~30%</td>
+      <td style="text-align: right">−4.2</td>
+    </tr>
+    <tr>
+      <td>Launch configuration, occupancy, load balancing</td>
+      <td style="text-align: right">~10%</td>
+      <td style="text-align: right">−1.4</td>
+    </tr>
+    <tr>
+      <td>Tensor cores and FP16</td>
+      <td style="text-align: right">~9%</td>
+      <td style="text-align: right">−1.3</td>
+    </tr>
+    <tr>
+      <td>Kernel fusion and removing repeated passes</td>
+      <td style="text-align: right">~9%</td>
+      <td style="text-align: right">−1.3</td>
+    </tr>
+    <tr>
+      <td>Approximations</td>
+      <td style="text-align: right">~7%</td>
+      <td style="text-align: right">−1.0</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="cpu">CPU</h2>
+
+<p>CPU runtime is dominated by entropy coding, which is more efficient on the CPU
+compared to the GPU. Runtime reduction falls in a few different categories of
+optimizations:</p>
+<ul>
+  <li>More parallelism, branch-free bit writing, more cache- and
+instruction-efficient order of writes.</li>
+  <li>Reduced spinlock time in ordered execution.<sup id="fnref:3"><a href="#fn:3" class="footnote" rel="footnote" role="doc-noteref">3</a></sup> Moreover, general
+optimization of the GPU side also reduces time wasted in both blocking and
+idle waits in CPU code.</li>
+  <li>Replacing some spinlocks with event-based blocking waits.</li>
+</ul>
+
+<table>
+  <thead>
+    <tr>
+      <th>Optimization type</th>
+      <th style="text-align: right">core-ms</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Scheduling</td>
+      <td style="text-align: right">−9.5</td>
+    </tr>
+    <tr>
+      <td>ANS coding</td>
+      <td style="text-align: right">−7</td>
+    </tr>
+    <tr>
+      <td>Blocking waits</td>
+      <td style="text-align: right">−2</td>
+    </tr>
+    <tr>
+      <td>Other</td>
+      <td style="text-align: right">−2</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The figures are less crisp because many changes are side-effects of optimizing
+the GPU code or improving scheduling, rather than CPU code optimizations per
+se.</p>
+
+<h2 id="scheduling">Scheduling</h2>
+
+<p>Being a pipelined CPU-GPU algorithm, cujpegxl is sensitive to scheduling. The
+downside of this is that performance can vary across the potentially infinite
+combinations of system parts across CPU and GPU, and the speed of memory and
+buses in the system.</p>
+
+<p>On an integrated system like a Tegra SoC, however, there is quite a bit of
+control on these aspects, therefore it is possible to push quite a lot more
+optimization.</p>
+
+<p>A substantial impact on runtime (-12% latency) has been due to removing
+pipeline bottlenecks that had different parts of the code waiting for each
+other.</p>
+
+<h1 id="conclusions">Conclusions</h1>
+
+<p>Besides being an extremely fun project to work with, cujpegxl has been a good
+showcase of how good AI has become at optimizing complex and
+performance-sensitive code. Especially comparing with my analysis from last
+year, the difference is staggering.</p>
+
+<p>I think there are still some interesting avenues to pursue for future work on
+the project. A big aspect is getting optimizations tailored for more GPU
+families (e.g. modern discrete GPUs like RTX 40xx and 50xx), and also ensuring
+there are no obvious bottlenecks when running on larger GPUs. This is slowed
+down, as usual, by needing access to hardware for each platform that should be
+optimized for.</p>
+
+<p>Another unexplored avenue is compilation with nvcc. So far cujpegxl has been
+built entirely with clang, and it relies on some LLVM-specific features and
+optimizations. In the future I would like to explore what it would take to
+enable building with nvcc, and what difference it would make on performance (if
+any).</p>
+
+<p>Another important direction of work would be to experiment with other non-CUDA
+platforms, and see how much work it would take to get the project to support
+different GPU vendors (Apple Silicon, ARM, Qualcomm, AMD, Intel, etc.). The
+choice of Nvidia and CUDA has been driven in a non-negligible amount by
+specific clients’ use cases, and by the will to absolutely maximise performance
+on those, but I am sure cross-platform support could open a larger share of
+applications.</p>
+
+<h1 id="footnotes">Footnotes</h1>
+
+<div class="footnotes" role="doc-endnotes">
+  <ol>
+    <li id="fn:1">
+      <p>The fork trades latency and GPU occupancy for throughput on larger GPUs,
+moving entropy coding to the GPU (which is less efficient overall) in order
+to offload the CPU and increase throughput when encoding many image streams
+in parallel.</p>
+
+      <p>This is a very different use case than what cujpegxl is tailored for. I
+am hoping to extend the design to be more versatile, but it might be hard
+to accommodate all possible use cases. <a href="#fnref:1" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:2">
+      <p>With caveats: if you are used to working with Apple Silicon unified
+memory, you are gonna be disappointed. <a href="#fnref:2" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:3">
+      <p>In some places, spinlocks are cheaper than other types of barriers. <a href="#fnref:3" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+  </ol>
+</div>
+
+      </article>
+
+      
+        <div class="blog-tags">
+          Tags:
+          
+          
+            <a href="/tags#JPEG XL">JPEG XL</a>
+          
+            <a href="/tags#image processing">image processing</a>
+          
+            <a href="/tags#GPGPU">GPGPU</a>
+          
+            <a href="/tags#Jetson">Jetson</a>
+          
+          
+        </div>
+      
+
+      
+        <style>.fa-douban:before { content: "豆"; }</style>
+
+<!-- Check if any share-links are active -->
+
+
+
+
+<section id = "social-share-section">
+  <span class="sr-only">Share: </span>
+
+  
+    <a href="https://bsky.app/intent/compose?text=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html"
+      class="btn btn-social-icon btn-bluesky" title="Share on Bluesky">
+      <span class="fa fa-brands fa-bluesky" aria-hidden="true"></span>
+      <span class="sr-only">Bluesky</span>
+    </a>
+  
+
+  
+    <a href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html&t=Optimizing+a+JPEG+XL+encoder"
+      class="btn btn-social-icon btn-hackernews" title="Share on Hacker News">
+      <span class="fa fa-fw fa-hacker-news" aria-hidden="true"></span>
+      <span class="sr-only">Hacker News"</span>
+    </a>
+  
+
+  
+    <a href="https://www.reddit.com/submit?url=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html"
+      class="btn btn-social-icon btn-reddit" title="Share on Reddit">
+      <span class="fa fa-fw fa-reddit" aria-hidden="true"></span>
+      <span class="sr-only">Reddit</span>
+    </a>
+  
+
+  
+      <a href="https://telegram.me/share/url?url=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html&text=Optimizing+a+JPEG+XL+encoder"
+      class="btn btn-social-icon btn-telegram" title="Share on Telegram">
+      <span class="fa fa-fw fa-telegram" aria-hidden="true"></span>
+      <span class="sr-only">Telegram</span>
+    </a>
+  
+
+  
+    <a href="https://wa.me/?text=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html"
+      class="btn btn-social-icon btn-whatsapp" title="Share on WhatsApp">
+      <span class="fa fa-fw fa-whatsapp" aria-hidden="true"></span>
+      <span class="sr-only">WhatsApp</span>
+    </a>
+  
+
+  
+    <a href="https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html"
+      class="btn btn-social-icon btn-linkedin" title="Share on LinkedIn">
+      <span class="fa fa-fw fa-linkedin" aria-hidden="true"></span>
+      <span class="sr-only">LinkedIn</span>
+    </a>
+  
+
+  
+    <a href="https://vk.com/share.php?url=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html"
+      class="btn btn-social-icon btn-vk" title="Share on VK">
+      <span class="fa fa-fw fa-vk" aria-hidden="true"></span>
+      <span class="sr-only">VK</span>
+    </a>
+  
+
+  
+    <a href="https://share.diasporafoundation.org/?title=Optimizing+a+JPEG+XL+encoder&url=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html"
+      class="btn btn-social-icon btn-diaspora" title="Share on Diaspora">
+      <span class="fa fa-brands fa-diaspora" aria-hidden="true"></span>
+      <span class="sr-only">Diaspora</span>
+    </a>
+  
+
+  
+    <a href="http://service.weibo.com/share/share.php?url=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html&appkey=&title=Optimizing+a+JPEG+XL+encoder&pic=&ralateUid="
+      class="btn btn-social-icon btn-weibo" title="Share on Weibo">
+      <span class="fa fa-fw fa-weibo" aria-hidden="true"></span>
+      <span class="sr-only">Weibo</span>
+    </a>
+  
+
+
+  
+    <a href="https://connect.ok.ru/dk?st.cmd=WidgetSharePreview&st.shareUrl=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html"
+      class="btn btn-social-icon btn-okru" title="Share on OKru">
+      <span class="fa fa-fw fa-odnoklassniki" aria-hidden="true"></span>
+      <span class="sr-only">OKru</span>
+    </a>
+  
+
+  
+    <a href="http://www.douban.com/recommend/?name=Optimizing+a+JPEG+XL+encoder&text=Optimizing+a+JPEG+XL+encoder&comment=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html&href=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html"
+      class="btn btn-social-icon btn-douban" title="Share on Douban">
+      <span class="fa fa-fw fa-douban" aria-hidden="true"></span>
+      <span class="sr-only">Douban</span>
+    </a>
+  
+
+  
+    <a href="http://widget.renren.com/dialog/share?resourceUrl=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html&srcUrl=https%3A%2F%2Fmartinopilia.com%2Fposts%2F2026%2F12%2F12%2Fcujpegxl-runtime-improvement.html&title=Optimizing+a+JPEG+XL+encoder&description=Optimizing+a+JPEG+XL+encoder"
+      class="btn btn-social-icon btn-renren" title="Share on RenRen">
+      <span class="fa fa-fw fa-renren" aria-hidden="true"></span>
+      <span class="sr-only">RenRen</span>
+    </a>
+  
+
+</section>
+
+
+
+      
+
+      <ul class="pager blog-pager">
+        
+        <li class="previous">
+          <a href="/posts/2026/10/24/cujpegxl-entropy-improvement.html" data-toggle="tooltip" data-placement="top" title="Entropy coding improvements in cujpegxl">&larr; Previous Post</a>
+        </li>
+        
+        
+      </ul>
+
+      
+        <div class="disqus-comments">
+          
+        </div>
+      
+    </div>
+  </div>
+</div>
+
+<dialog class="image-viewer">
+  <button type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+  <img alt="">
+</dialog>
+
+
+    <footer>
+  <div class="container beautiful-jekyll-footer">
+    <div class="row">
+      <div class="col-lg-8 col-lg-offset-2 col-md-10 col-md-offset-1">
+        <ul class="list-inline text-center footer-links"><li><a href="/feed.xml" title="RSS"><span class="fa-stack fa-lg" aria-hidden="true">
+                  <i class="fa fa-circle fa-stack-2x"></i>
+                  <i class="fa fa-rss fa-stack-1x fa-inverse"></i>
+                </span>
+                <span class="sr-only">RSS</span>
+              </a>
+            </li><li><a href="mailto:martino.pilia@proton.me" title="Email me"><span class="fa-stack fa-lg" aria-hidden="true">
+                  <i class="fa fa-circle fa-stack-2x"></i>
+                  <i class="fa fa-envelope fa-stack-1x fa-inverse"></i>
+                </span>
+                <span class="sr-only">Email me</span>
+              </a>
+            </li><li><a href="https://github.com/m-pilia" title="GitHub"><span class="fa-stack fa-lg" aria-hidden="true">
+                  <i class="fa fa-circle fa-stack-2x"></i>
+                  <i class="fa fa-github fa-stack-1x fa-inverse"></i>
+                </span>
+                <span class="sr-only">GitHub</span>
+              </a>
+            </li></ul>
+      <p class="copyright text-muted">
+      Martino Pilia
+      &nbsp;&bull;&nbsp;
+      2026
+
+      
+      &nbsp;&bull;&nbsp;
+      <a href="https://martinopilia.com">martinopilia.com</a>
+      
+
+      
+      </p>
+        <div style="text-align: center; margin: 10px 0 -10px;">
+            The content of this website is available under the <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC-BY-SA 4.0</a> license. 
+        </div>
+          <!-- Please don't remove this, keep my open source work credited :) -->
+    <p class="theme-by text-muted">
+      Theme by
+      <a href="http://deanattali.com/beautiful-jekyll/">beautiful-jekyll</a>
+    </p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+  
+    
+
+
+
+
+
+
+  
+    <!-- doing something a bit funky here because I want to be careful not to include JQuery twice! -->
+    
+      <script>
+      	if (typeof jQuery == 'undefined') {
+      	  document.write('<script src="/js/jquery-1.11.2.min.js"></scr' + 'ipt>');
+      	}
+      </script>
+    
+  
+    <!-- doing something a bit funky here because I want to be careful not to include JQuery twice! -->
+    
+	<script src="/js/bootstrap.min.js"></script>
+    
+  
+    <!-- doing something a bit funky here because I want to be careful not to include JQuery twice! -->
+    
+	<script src="/js/main.js"></script>
+    
+  
+
+
+
+  
+    <script src="/js/image-viewer.js"></script>
+  
+
+
+
+
+  
+  </body>
+</html>

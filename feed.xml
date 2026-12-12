@@ -7,6 +7,17 @@
     <atom:link href="https://martinopilia.com/feed.xml" rel="self" type="application/rss+xml" />
     
       <item>
+        <title>Optimizing a JPEG XL encoder</title>
+        <description>
+          And the evolution of AI-driven runtime optimization - 
+          cujpegxl is a GPU-accelerated JPEG XL encoder I started developing a few months ago. The project has been a first of its kind, at the time there was no option for a high-performance JPEG XL encoder suitable for real-time applications. The development of cujpegxl has been AI-heavy, and so has...
+        </description>
+        <pubDate>Sat, 12 Dec 2026 00:00:00 +0100</pubDate>
+        <link>https://martinopilia.com/posts/2026/12/12/cujpegxl-runtime-improvement.html</link>
+        <guid isPermaLink="true">https://martinopilia.com/posts/2026/12/12/cujpegxl-runtime-improvement.html</guid>
+      </item>
+    
+      <item>
         <title>Entropy coding improvements in cujpegxl</title>
         <description>
           Increasing compression rate while making runtime faster - 
@@ -213,17 +224,6 @@
         <pubDate>Sun, 17 Nov 2019 00:00:00 +0100</pubDate>
         <link>https://martinopilia.com/posts/2019/11/17/jacobian-registration.html</link>
         <guid isPermaLink="true">https://martinopilia.com/posts/2019/11/17/jacobian-registration.html</guid>
-      </item>
-    
-      <item>
-        <title>Useful command line tools</title>
-        <description>
-          Improved workflow on the shell - 
-          This post is meant to be a brief introduction to some productivity tools that can make a command line workflow smoother and more efficient. While well known, standard tools with similar function already exist (e.g. bash, grep, find, etc.), the tools presented hereafter have a handy user interface with sensible...
-        </description>
-        <pubDate>Wed, 30 Jan 2019 00:00:00 +0100</pubDate>
-        <link>https://martinopilia.com/posts/2019/01/30/command-line-tools.html</link>
-        <guid isPermaLink="true">https://martinopilia.com/posts/2019/01/30/command-line-tools.html</guid>
       </item>
     
   </channel>
